@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORTNITE: PIRATE ROYALE — 3D Battle Royale</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts: Burbank-inspired bold condensed & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --fn-blue: #00d2ff;
+      --fn-purple: #9d4edd;
+      --fn-gold: #ffd166;
+      --fn-pirate-amber: #ff9f1c;
+      --fn-green: #2ec4b6;
+      --fn-shield: #38b6ff;
+      --fn-hp: #4ade80;
+      --glass-bg: rgba(13, 19, 38, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b19;
+      font-family: 'Inter', sans-serif;
+      color: #ffffff;
+    }
+
+    .font-fortnite {
+      font-family: 'Anton', 'Chakra Petch', sans-serif;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .font-hud {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+    }
+
+    /* Glassmorphism Cards & Panels */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+    }
+
+    .glass-pill {
+      background: rgba(10, 16, 34, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    /* Rarity Gradients */
+    .rarity-common { background: linear-gradient(135deg, rgba(148,163,184,0.35), rgba(71,85,105,0.5)); border-color: #94a3b8 !important; }
+    .rarity-uncommon { background: linear-gradient(135deg, rgba(34,197,94,0.35), rgba(21,128,61,0.5)); border-color: #4ade80 !important; }
+    .rarity-rare { background: linear-gradient(135deg, rgba(56,189,248,0.38), rgba(3,105,161,0.55)); border-color: #38bdf8 !important; }
+    .rarity-epic { background: linear-gradient(135deg, rgba(192,132,252,0.4), rgba(107,33,168,0.58)); border-color: #c084fc !important; }
+    .rarity-legendary { background: linear-gradient(135deg, rgba(251,191,36,0.45), rgba(180,83,9,0.62)); border-color: #fbbf24 !important; }
+
+    /* Fullscreen 3D Canvas */
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Lobby Overlay */
+    #lobbyUI {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 210, 255, 0.08) 0%, rgba(7, 11, 25, 0.68) 100%);
+      pointer-events: none;
+    }
+
+    #lobbyUI .interactive {
+      pointer-events: auto;
+    }
+
+    /* Navigation Tabs */
+    .nav-fn-btn {
+      font-family: 'Anton', sans-serif;
+      font-size: 1.25rem;
+      letter-spacing: 1.2px;
+      color: rgba(255,255,255,0.75);
+      background: transparent;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-fn-btn:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.1);
+      transform: translateY(-1px);
+    }
+
+    .nav-fn-btn.active {
+      color: #070b19;
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      box-shadow: 0 0 20px rgba(255, 183, 3, 0.55);
+    }
+
+    /* Play CTA Button */
+    .btn-play-fn {
+      font-family: 'Anton', sans-serif;
+      font-size: 2.1rem;
+      letter-spacing: 2px;
+      color: #09111e;
+      background: linear-gradient(180deg, #ffe600 0%, #ffae00 100%);
+      border: 3px solid #fff3b0;
+      border-radius: 16px;
+      padding: 14px 52px;
+      box-shadow: 0 10px 30px rgba(255, 190, 11, 0.55), inset 0 2px 0 rgba(255,255,255,0.7);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-play-fn:hover {
+      transform: scale(1.04) translateY(-2px);
+      box-shadow: 0 14px 38px rgba(255, 214, 10, 0.8);
+      color: #09111e;
+    }
+
+    .btn-play-fn:active {
+      transform: scale(0.98);
+    }
+
+    /* Pirate Token Badge */
+    .pirate-token-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: linear-gradient(135deg, rgba(255, 179, 0, 0.22), rgba(255, 111, 0, 0.35));
+      border: 1px solid rgba(255, 209, 102, 0.65);
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(255, 183, 3, 0.28);
+    }
+
+    /* Skin & Shop Cards */
+    .item-card {
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 16px;
+      padding: 14px;
+      transition: all 0.22s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .item-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 12px 28px rgba(0, 210, 255, 0.28);
+    }
+
+    .item-card.equipped {
+      box-shadow: 0 0 0 3px #ffd166, 0 12px 28px rgba(255, 209, 102, 0.4);
+    }
+
+    /* In-Game HUD */
+    #matchHUD {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 26px;
+      height: 26px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .ch-line {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 4px rgba(0,0,0,0.9);
+    }
+    .ch-top { width: 2px; height: 7px; top: 0; left: 12px; }
+    .ch-bottom { width: 2px; height: 7px; bottom: 0; left: 12px; }
+    .ch-left { width: 7px; height: 2px; left: 0; top: 12px; }
+    .ch-right { width: 7px; height: 2px; right: 0; top: 12px; }
+    .ch-dot { width: 3px; height: 3px; border-radius: 50%; background: #ffd166; top: 11.5px; left: 11.5px; position: absolute; }
+
+    #hitmarker {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 34px;
+      height: 34px;
+      transform: translate(-50%, -50%) rotate(45deg);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      pointer-events: none;
+    }
+
+    #hitmarker::before, #hitmarker::after {
+      content: '';
+      position: absolute;
+      background: #ff3b30;
+      box-shadow: 0 0 8px #ff3b30;
+    }
+    #hitmarker::before { width: 100%; height: 3px; top: 15.5px; left: 0; }
+    #hitmarker::after { height: 100%; width: 3px; left: 15.5px; top: 0; }
+
+    /* Weapon Hotbar */
+    .weapon-slot {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(11, 18, 36, 0.72);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    .weapon-slot.active {
+      transform: translateY(-8px) scale(1.08);
+      border-color: #ffd166;
+      box-shadow: 0 8px 22px rgba(255, 209, 102, 0.45);
+    }
+
+    .slot-key {
+      position: absolute;
+      top: 4px;
+      left: 7px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.75);
+    }
+
+    /* Build Piece Indicator */
+    .build-slot {
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(12, 20, 40, 0.75);
+      border: 1px solid rgba(255,255,255,0.2);
+      text-align: center;
+      min-width: 68px;
+    }
+    .build-slot.active-build {
+      border-color: #00d2ff;
+      background: rgba(0, 210, 255, 0.25);
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+    }
+
+    /* Minimap */
+    #minimapCanvas {
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+      background: #0d2b45;
+    }
+
+    /* Storm Screen Vignette */
+    #stormVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      box-shadow: inset 0 0 110px rgba(157, 78, 221, 0);
+      transition: box-shadow 0.3s ease;
+    }
+    #stormVignette.in-storm {
+      box-shadow: inset 0 0 130px rgba(168, 85, 247, 0.75);
+    }
+
+    /* Floating Toast Notification */
+    #gameToast {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #gameToast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Custom Scrollbar for Locker/Shop */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.25);
+      border-radius: 999px;
+    }
+
+    @media (max-width: 768px) {
+      .btn-play-fn {
+        font-size: 1.5rem;
+        padding: 10px 28px;
+      }
+      .weapon-slot {
+        width: 54px;
+        height: 54px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Three.js Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Storm Damage Vignette -->
+  <div id="stormVignette"></div>
+
+  <!-- Custom Non-Blocking Toast / Banner -->
+  <div id="gameToast" class="glass-card px-4 py-2 d-flex align-items-center gap-2">
+    <span id="toastIcon" class="fs-5">🏴‍☠️</span>
+    <span id="toastText" class="fw-bold small">Welcome to Pirate Royale!</span>
+  </div>
+
+  <!-- ==================== LOBBY / LOCKER / ITEM SHOP UI ==================== -->
+  <div id="lobbyUI">
+    <!-- Top Glassmorphism Navigation Bar -->
+    <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 interactive">
+      <!-- Brand Logo -->
+      <div class="glass-card px-3 py-2 d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center justify-content-center rounded-3" style="width:42px;height:42px;background:linear-gradient(135deg,#ffd166,#ff9f1c);color:#09111e;">
+          <i class="bi bi-tsunami fs-4"></i>
+        </div>
+        <div>
+          <div class="font-fortnite fs-4 lh-1 text-white">FORTNITE <span style="color:#ffd166;">PIRATE ROYALE</span></div>
+          <div class="small text-info fw-semibold" style="font-size:0.72rem;">CHAPTER 5 • SEASON TREASURE ISLAND</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="glass-card p-1 d-flex align-items-center gap-1">
+        <button class="nav-fn-btn active" data-tab="play" onclick="switchLobbyTab('play')">PLAY</button>
+        <button class="nav-fn-btn" data-tab="locker" onclick="switchLobbyTab('locker')">LOCKER</button>
+        <button class="nav-fn-btn" data-tab="shop" onclick="switchLobbyTab('shop')">ITEM SHOP</button>
+        <button class="nav-fn-btn" data-tab="guide" onclick="switchLobbyTab('guide')">CONTROLS</button>
+      </nav>
+
+      <!-- Pirate Tokens & Daily Chest -->
+      <div class="d-flex align-items-center gap-2">
+        <button id="dailyChestBtn" onclick="claimDailyPirateChest()" class="btn btn-sm fw-bold text-dark rounded-pill px-3 py-2 d-flex align-items-center gap-1" style="background:linear-gradient(135deg,#4ade80,#2ec4b6);border:1px solid #fff;">
+          <i class="bi bi-box2-heart-fill"></i>
+          <span>FREE +250 TOKENS</span>
+        </button>
+
+        <div class="pirate-token-badge" title="Pirate Tokens (Doubloons) — Earn in matches or claim chests!">
+          <!-- Custom SVG Pirate Token Coin -->
+          <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="16" fill="url(#pirateGold)" stroke="#FFF3B0" stroke-width="2.5"/>
+            <circle cx="18" cy="18" r="11.5" stroke="#B45309" stroke-width="1.5" stroke-dasharray="3 2"/>
+            <path d="M18 10C14.7 10 12 12.5 12 15.6C12 17.4 12.9 19 14.3 20V22.5H21.7V20C23.1 19 24 17.4 24 15.6C24 12.5 21.3 10 18 10Z" fill="#78350F"/>
+            <circle cx="15.8" cy="15.5" r="1.4" fill="#FFD166"/>
+            <circle cx="20.2" cy="15.5" r="1.4" fill="#FFD166"/>
+            <path d="M14 25L22 23M22 25L14 23" stroke="#78350F" stroke-width="1.8" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="pirateGold" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFE66D"/>
+                <stop offset="0.5" stop-color="#FF9F1C"/>
+                <stop offset="1" stop-color="#D97706"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <div class="lh-1 font-hud fs-5 text-warning" id="lobbyTokenCount">1,250</div>
+            <div style="font-size:0.62rem;letter-spacing:0.8px;" class="text-uppercase text-white-50 fw-bold">PIRATE TOKENS</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Middle Dynamic Tab Content -->
+    <main class="my-auto container-fluid px-0">
+      <!-- TAB 1: PLAY LOBBY -->
+      <div id="tab-play" class="row align-items-center justify-content-between">
+        <!-- Left Career & Pirate Pass Glass Card -->
+        <div class="col-lg-4 col-md-5 interactive">
+          <div class="glass-card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-warning text-dark fw-bold px-2 py-1">PIRATE PASS • TIER <span id="passTier">4</span></span>
+              <span class="small text-info fw-bold" id="careerWinsBadge">0 VICTORY ROYALES</span>
+            </div>
+            <h4 class="font-fortnite mb-1" id="activeSkinTitle">CAPTAIN BLACKBEARD</h4>
+            <p class="small text-white-50 mb-3" id="activeSkinDesc">Scourge of Loot Lake. Equipped with Twin Cutlass Pickaxe & Royal Galleon Glider.</p>
+
+            <!-- Pirate Token Rewards Info -->
+            <div class="p-3 rounded-4 mb-3" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);">
+              <div class="small fw-bold text-warning mb-2"><i class="bi bi-coin me-1"></i>PIRATE TOKEN MATCH BOUNTIES</div>
+              <div class="d-flex justify-content-between small text-white-75 mb-1">
+                <span>Elimination Bounty</span>
+                <span class="text-warning fw-bold">+50 Tokens</span>
+              </div>
+              <div class="d-flex justify-content-between small text-white-75 mb-1">
+                <span>Pirate Treasure Chest</span>
+                <span class="text-warning fw-bold">+35 Tokens</span>
+              </div>
+              <div class="d-flex justify-content-between small text-white-75">
+                <span>#1 Victory Royale</span>
+                <span class="text-warning fw-bold">+300 Tokens</span>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button onclick="switchLobbyTab('locker')" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold flex-fill">
+                <i class="bi bi-person-badge me-1"></i>Change Skin
+              </button>
+              <button onclick="switchLobbyTab('shop')" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold flex-fill">
+                <i class="bi bi-bag-fill me-1"></i>Item Shop
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Character Preview Hint (3D model stands in center background) -->
+        <div class="col-lg-4 d-none d-lg-flex flex-column align-items-center justify-content-end" style="height:52vh;">
+          <div class="glass-pill px-3 py-1 small text-white-75 interactive" style="cursor:grab;" id="rotateCharacterHint">
+            <i class="bi bi-arrow-repeat text-info me-1"></i>Drag anywhere to rotate 3D Outfit
+          </div>
+        </div>
+
+        <!-- Right Mode Selector & Launch Card -->
+        <div class="col-lg-4 col-md-6 interactive">
+          <div class="glass-card p-4 text-end">
+            <div class="d-inline-block px-3 py-1 rounded-pill mb-2 small fw-bold" style="background:rgba(0,210,255,0.2);border:1px solid #00d2ff;color:#00d2ff;">
+              <i class="bi bi-broadcast me-1"></i>SOLO • BATTLE ROYALE (20 PLAYERS)
+            </div>
+            <h2 class="font-fortnite display-6 mb-1">TREASURE ISLAND</h2>
+            <p class="small text-white-50 mb-3">Drop from the Flying Pirate Galleon, harvest mats, build forts (`Q`/`E`/`F`), loot chests & outlast 19 AI rivals!</p>
+
+            <!-- Difficulty / Bot Skill Selector -->
+            <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+              <span class="small text-white-50 fw-semibold">Bot Difficulty:</span>
+              <select id="botDifficultySelect" class="form-select form-select-sm bg-dark text-white border-secondary w-auto rounded-pill">
+                <option value="casual">Deckhand (Casual)</option>
+                <option value="buccaneer" selected>Buccaneer (Standard)</option>
+                <option value="kraken">Kraken Lord (Hard)</option>
+              </select>
+            </div>
+
+            <button onclick="startBattleRoyaleMatch()" class="btn-play-fn w-100">
+              <i class="bi bi-play-fill me-1"></i>PLAY!
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LOCKER (SKINS & LOADOUT) -->
+      <div id="tab-locker" class="row justify-content-center d-none">
+        <div class="col-lg-10 interactive">
+          <div class="glass-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+              <div>
+                <h3 class="font-fortnite mb-0"><i class="bi bi-backpack2-fill text-info me-2"></i>PIRATE LOCKER — OUTFITS & HARVESTERS</h3>
+                <p class="small text-white-50 mb-0">Select any owned outfit to update your 3D character immediately.</p>
+              </div>
+              <button onclick="switchLobbyTab('shop')" class="btn btn-warning btn-sm rounded-pill fw-bold px-3">
+                Get More Skins in Item Shop <i class="bi bi-arrow-right"></i>
+              </button>
+            </div>
+            <div id="lockerGrid" class="row g-3 custom-scroll" style="max-height:58vh;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ITEM SHOP (PIRATE TOKENS) -->
+      <div id="tab-shop" class="row justify-content-center d-none">
+        <div class="col-lg-10 interactive">
+          <div class="glass-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+              <div>
+                <h3 class="font-fortnite mb-0"><i class="bi bi-stars text-warning me-2"></i>FEATURED PIRATE ITEM SHOP</h3>
+                <p class="small text-white-50 mb-0">Unlock Legendary Outfits & Custom Pickaxes using your Pirate Tokens!</p>
+              </div>
+              <div class="small text-info fw-semibold">
+                <i class="bi bi-info-circle me-1"></i>Click any item to preview on your 3D character!
+              </div>
+            </div>
+            <div id="shopGrid" class="row g-3 custom-scroll" style="max-height:58vh;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CONTROLS & MECHANICS GUIDE -->
+      <div id="tab-guide" class="row justify-content-center d-none">
+        <div class="col-lg-8 interactive">
+          <div class="glass-card p-4">
+            <h3 class="font-fortnite mb-3 text-warning"><i class="bi bi-controller me-2"></i>BATTLE ROYALE CONTROLS</h3>
+            <div class="row g-3 small">
+              <div class="col-md-6">
+                <div class="p-3 rounded-4 h-100" style="background:rgba(255,255,255,0.06);">
+                  <h6 class="fw-bold text-info">MOVEMENT & COMBAT</h6>
+                  <ul class="list-unstyled mb-0 d-grid gap-2">
+                    <li><span class="badge bg-secondary me-2">W A S D</span> Move / Steer Skydive</li>
+                    <li><span class="badge bg-secondary me-2">SPACE</span> Jump / Deploy Glider / Jump from Galleon</li>
+                    <li><span class="badge bg-secondary me-2">SHIFT</span> Tactical Sprint</li>
+                    <li><span class="badge bg-secondary me-2">MOUSE</span> Aim Camera (Click canvas to lock cursor)</li>
+                    <li><span class="badge bg-secondary me-2">LEFT CLICK</span> Fire Weapon / Swing Pickaxe / Drink Shield</li>
+                    <li><span class="badge bg-secondary me-2">1 - 5 / SCROLL</span> Switch Inventory Slots</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="p-3 rounded-4 h-100" style="background:rgba(255,255,255,0.06);">
+                  <h6 class="fw-bold text-warning">FORTNITE BUILDING & LOOTING</h6>
+                  <ul class="list-unstyled mb-0 d-grid gap-2">
+                    <li><span class="badge bg-info text-dark me-2">Q</span> Build Defensive Wall (10 Wood)</li>
+                    <li><span class="badge bg-info text-dark me-2">E</span> Build Ramp / Stairs (10 Wood)</li>
+                    <li><span class="badge bg-info text-dark me-2">F</span> Build Floor / Platform (10 Wood)</li>
+                    <li><span class="badge bg-warning text-dark me-2">PICKAXE (1)</span> Hit Trees, Rocks & Crates for Materials</li>
+                    <li><span class="badge bg-warning text-dark me-2">CHESTS</span> Walk near glowing Pirate Chests to open!</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Lobby Footer -->
+    <footer class="d-flex justify-content-between align-items-center small text-white-50 interactive">
+      <div class="glass-pill px-3 py-1">
+        <span class="text-success me-1">●</span> Server: EU-London (14ms) • Engine: Three.js WebGL
+      </div>
+      <div class="glass-pill px-3 py-1">
+        <button id="muteAudioBtn" onclick="toggleAudioMute()" class="btn btn-link btn-sm text-white text-decoration-none p-0">
+          <i class="bi bi-volume-up-fill text-warning me-1"></i>SFX: ON
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== IN-GAME BATTLE ROYALE HUD ==================== -->
+  <div id="matchHUD">
+    <!-- Pointer Lock Prompt Banner -->
+    <div id="pointerLockBanner" class="position-fixed top-50 start-50 translate-middle glass-card px-4 py-3 text-center" style="z-index:25;pointer-events:auto;cursor:pointer;" onclick="requestGamePointerLock()">
+      <div class="font-fortnite fs-4 text-warning"><i class="bi bi-mouse2-fill me-2"></i>CLICK TO LOCK AIM CURSOR</div>
+      <div class="small text-white-75">Move mouse to look around • Press ESC anytime to unlock</div>
+    </div>
+
+    <!-- Top-Left: Storm Timer & Pirate Tokens Earned -->
+    <div class="position-fixed top-0 start-0 p-3 d-flex flex-column gap-2">
+      <div class="glass-card px-3 py-2 d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-hurricane text-info fs-5"></i>
+          <div>
+            <div class="small text-white-50 lh-1" style="font-size:0.68rem;">STORM SHRINKING</div>
+            <div class="font-hud fs-5 lh-1" id="hudStormTimer">01:30</div>
+          </div>
+        </div>
+        <div class="vr bg-white opacity-25"></div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-coin text-warning fs-5"></i>
+          <div>
+            <div class="small text-white-50 lh-1" style="font-size:0.68rem;">MATCH TOKENS</div>
+            <div class="font-hud fs-5 text-warning lh-1" id="hudMatchTokens">+0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kill Feed -->
+      <div id="killFeed" class="d-flex flex-column gap-1" style="max-width:290px;"></div>
+    </div>
+
+    <!-- Top-Center: Battle Bus / Skydive Prompt -->
+    <div id="busPrompt" class="position-fixed top-0 start-50 translate-middle-x mt-3 glass-card px-4 py-2 text-center">
+      <div class="font-fortnite fs-5 text-warning"><i class="bi bi-compass-fill me-2"></i>ABOARD THE FLYING PIRATE GALLEON</div>
+      <div class="small fw-bold text-white">PRESS <span class="badge bg-warning text-dark">SPACE</span> TO JUMP & SKYDIVE!</div>
+    </div>
+
+    <!-- Top-Right: Minimap & Alive / Eliminations Counter -->
+    <div class="position-fixed top-0 end-0 p-3 d-flex flex-column align-items-end gap-2">
+      <canvas id="minimapCanvas" width="156" height="156"></canvas>
+      <div class="glass-card px-3 py-2 d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-people-fill text-info"></i>
+          <span class="font-hud fs-5" id="hudAliveCount">20</span>
+          <span class="small text-white-50">ALIVE</span>
+        </div>
+        <div class="vr bg-white opacity-25"></div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-crosshair text-danger"></i>
+          <span class="font-hud fs-5 text-warning" id="hudElimCount">0</span>
+          <span class="small text-white-50">ELIMS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker"></div>
+
+    <!-- Bottom-Left: Shield & Health Bars -->
+    <div class="position-fixed bottom-0 start-0 p-3" style="width:min(340px, 46vw);">
+      <div class="glass-card p-3">
+        <!-- Shield Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-bold text-info"><i class="bi bi-shield-fill me-1"></i>SHIELD</span>
+          <span class="font-hud small text-info" id="hudShieldText">50 / 100</span>
+        </div>
+        <div class="progress mb-2" style="height:12px;background:rgba(56,182,255,0.18);border-radius:8px;">
+          <div id="hudShieldBar" class="progress-bar" style="width:50%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div>
+        </div>
+
+        <!-- Health Bar -->
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-bold text-success"><i class="bi bi-heart-pulse-fill me-1"></i>HEALTH</span>
+          <span class="font-hud small text-success" id="hudHealthText">100 / 100</span>
+        </div>
+        <div class="progress" style="height:14px;background:rgba(74,222,128,0.18);border-radius:8px;">
+          <div id="hudHealthBar" class="progress-bar" style="width:100%;background:linear-gradient(90deg,#16a34a,#4ade80);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center: Weapon Hotbar & Equipped Weapon Name -->
+    <div class="position-fixed bottom-0 start-50 translate-middle-x p-3 d-flex flex-column align-items-center gap-2">
+      <div id="equippedWeaponBanner" class="glass-pill px-3 py-1 small fw-bold text-warning">
+        TWIN CUTLASS PICKAXE
+      </div>
+      <div class="d-flex gap-2" id="weaponHotbar">
+        <div class="weapon-slot active rarity-rare" data-slot="0">
+          <span class="slot-key">1</span>
+          <i class="bi bi-hammer fs-4 text-info"></i>
+          <span style="font-size:0.62rem;" class="fw-bold mt-1">PICKAXE</span>
+        </div>
+        <div class="weapon-slot rarity-uncommon" data-slot="1">
+          <span class="slot-key">2</span>
+          <i class="bi bi-lightning-charge-fill fs-4 text-success"></i>
+          <span style="font-size:0.62rem;" class="fw-bold mt-1">AR RIFLE</span>
+        </div>
+        <div class="weapon-slot rarity-rare" data-slot="2">
+          <span class="slot-key">3</span>
+          <i class="bi bi-fire fs-4 text-info"></i>
+          <span style="font-size:0.62rem;" class="fw-bold mt-1">SHOTGUN</span>
+        </div>
+        <div class="weapon-slot rarity-epic" data-slot="3">
+          <span class="slot-key">4</span>
+          <i class="bi bi-bullseye fs-4" style="color:#c084fc;"></i>
+          <span style="font-size:0.62rem;" class="fw-bold mt-1">FLINTLOCK</span>
+        </div>
+        <div class="weapon-slot rarity-rare" data-slot="4">
+          <span class="slot-key">5</span>
+          <i class="bi bi-cup-straw fs-4 text-info"></i>
+          <span style="font-size:0.62rem;" class="fw-bold mt-1" id="potionCountLabel">CHUG x2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Materials & Building Controls -->
+    <div class="position-fixed bottom-0 end-0 p-3 d-flex flex-column align-items-end gap-2">
+      <!-- Materials Pill -->
+      <div class="glass-card px-3 py-2 d-flex gap-3">
+        <div class="text-center">
+          <div class="small text-warning fw-bold"><i class="bi bi-tree-fill"></i> WOOD</div>
+          <div class="font-hud fs-5" id="hudWoodCount">150</div>
+        </div>
+        <div class="vr bg-white opacity-25"></div>
+        <div class="text-center">
+          <div class="small text-secondary fw-bold"><i class="bi bi-bricks"></i> STONE</div>
+          <div class="font-hud fs-5" id="hudStoneCount">60</div>
+        </div>
+        <div class="vr bg-white opacity-25"></div>
+        <div class="text-center">
+          <div class="small text-info fw-bold"><i class="bi bi-nut-fill"></i> METAL</div>
+          <div class="font-hud fs-5" id="hudMetalCount">30</div>
+        </div>
+      </div>
+
+      <!-- Instant Build Hotkeys -->
+      <div class="d-flex gap-2">
+        <div class="build-slot" id="build-wall">
+          <div class="badge bg-info text-dark mb-1">Q</div>
+          <div style="font-size:0.68rem;" class="fw-bold">WALL</div>
+        </div>
+        <div class="build-slot" id="build-ramp">
+          <div class="badge bg-info text-dark mb-1">E</div>
+          <div style="font-size:0.68rem;" class="fw-bold">RAMP</div>
+        </div>
+        <div class="build-slot" id="build-floor">
+          <div class="badge bg-info text-dark mb-1">F</div>
+          <div style="font-size:0.68rem;" class="fw-bold">FLOOR</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY ROYALE / ELIMINATED MODAL ==================== -->
+  <div id="endMatchModal" class="position-fixed inset-0 d-none align-items-center justify-content-center" style="z-index:40;background:rgba(5,9,20,0.78);backdrop-filter:blur(10px);">
+    <div class="glass-card p-5 text-center" style="max-width:520px;width:92%;">
+      <div id="endMatchBadge" class="badge bg-warning text-dark font-hud fs-6 px-3 py-2 mb-2">#1 VICTORY ROYALE!</div>
+      <h1 id="endMatchTitle" class="font-fortnite display-4 mb-2" style="color:#ffd166;">VICTORY ROYALE!</h1>
+      <p id="endMatchSubtitle" class="text-white-75 mb-4">You conquered Treasure Island and claimed the Pirate Crown!</p>
+
+      <div class="row g-2 mb-4">
+        <div class="col-4">
+          <div class="p-3 rounded-4" style="background:rgba(255,255,255,0.07);">
+            <div class="small text-white-50">PLACEMENT</div>
+            <div class="font-hud fs-4 text-info" id="endPlacement">#1</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 rounded-4" style="background:rgba(255,255,255,0.07);">
+            <div class="small text-white-50">ELIMINATIONS</div>
+            <div class="font-hud fs-4 text-danger" id="endElims">0</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 rounded-4" style="background:rgba(255,193,7,0.16);border:1px solid rgba(255,193,7,0.5);">
+            <div class="small text-warning">TOKENS WON</div>
+            <div class="font-hud fs-4 text-warning" id="endTokensEarned">+0</div>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="returnToLobby()" class="btn-play-fn w-100 fs-3 py-2">
+        RETURN TO LOBBY
+      </button>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /**
+     * ============================================================================
+     * FORTNITE: PIRATE ROYALE — COMPLETE 3D ENGINE, ECONOMY, SKINS & GAMEPLAY
+     * ============================================================================
+     */
+
+    // ==================== 1. PROCEDURAL WEB AUDIO ENGINE ====================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.15) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), ctx.currentTime + duration);
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      }
+
+      function playNoise(duration, filterFreq = 900, gainVal = 0.22) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const bufferSize = ctx.sampleRate * duration;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = filterFreq;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        shootAR() {
+          playNoise(0.11, 1800, 0.22);
+          playTone(260, 75, 0.09, 'sawtooth', 0.12);
+        },
+        shootShotgun() {
+          playNoise(0.24, 950, 0.35);
+          playTone(150, 42, 0.2, 'square', 0.2);
+        },
+        shootSniper() {
+          playNoise(0.32, 2400, 0.36);
+          playTone(520, 60, 0.28, 'sawtooth', 0.22);
+        },
+        pickaxeSwing() {
+          playTone(340, 120, 0.12, 'triangle', 0.14);
+        },
+        harvestHit() {
+          playTone(190, 95, 0.09, 'square', 0.16);
+        },
+        buildPlace() {
+          playTone(220, 440, 0.1, 'triangle', 0.18);
+        },
+        hitmarker() {
+          playTone(1250, 880, 0.06, 'sine', 0.18);
+        },
+        pirateToken() {
+          playTone(987, 1318, 0.12, 'sine', 0.18);
+          setTimeout(() => playTone(1318, 1760, 0.22, 'sine', 0.18), 90);
+        },
+        chestOpen() {
+          [523, 659, 784, 1046].forEach((f, idx) => {
+            setTimeout(() => playTone(f, f * 1.15, 0.22, 'triangle', 0.16), idx * 75);
+          });
+        },
+        drinkShield() {
+          playTone(320, 640, 0.25, 'sine', 0.15);
+        },
+        victory() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+            setTimeout(() => playTone(n, n, 0.35, 'triangle', 0.22), i * 130);
+          });
+        }
+      };
+    })();
+
+    // ==================== 2. SKINS, ITEM SHOP & PIRATE TOKEN ECONOMY ====================
+    const SKINS_CATALOG = [
+      {
+        id: 'blackbeard',
+        name: 'Captain Blackbeard',
+        rarity: 'rare',
+        price: 0,
+        owned: true,
+        desc: 'Scourge of Loot Lake. Equipped with Twin Cutlass Pickaxe & Royal Galleon Glider.',
+        colors: { coat: 0x1e293b, trim: 0xf59e0b, skin: 0xf1c27d, hat: 0x0f172a, visor: 0x38bdf8, pickaxe: 0xffd166 }
+      },
+      {
+        id: 'cyber_buccaneer',
+        name: 'Cyber Buccaneer',
+        rarity: 'epic',
+        price: 450,
+        owned: false,
+        desc: 'Neon-infused corsair from Neo Tilted Harbor with Plasma Cutlass.',
+        colors: { coat: 0x3b0764, trim: 0x00f5d4, skin: 0xe0aaff, hat: 0x10002b, visor: 0x00f5d4, pickaxe: 0x00f5d4 }
+      },
+      {
+        id: 'skull_trooper',
+        name: 'Skull Corsair',
+        rarity: 'epic',
+        price: 600,
+        owned: false,
+        desc: 'OG ghostly skeleton tactical pirate glowing with spectral energy.',
+        colors: { coat: 0x111827, trim: 0xf8fafc, skin: 0xf8fafc, hat: 0x1f2937, visor: 0x4ade80, pickaxe: 0x4ade80 }
+      },
+      {
+        id: 'cursed_emerald',
+        name: 'Cursed Davy Jones',
+        rarity: 'legendary',
+        price: 900,
+        owned: false,
+        desc: 'Captain of the Storm Ship. Radiates cursed emerald sea-fire.',
+        colors: { coat: 0x064e3b, trim: 0x34d399, skin: 0x6ee7b7, hat: 0x022c22, visor: 0xa7f3d0, pickaxe: 0x10b981 }
+      },
+      {
+        id: 'golden_kraken',
+        name: 'Midas Kraken King',
+        rarity: 'legendary',
+        price: 1200,
+        owned: false,
+        desc: 'Everything he touches turns to solid Pirate Doubloons.',
+        colors: { coat: 0xb45309, trim: 0xfef08a, skin: 0xfbbf24, hat: 0x78350f, visor: 0xffffff, pickaxe: 0xffe600 }
+      },
+      {
+        id: 'omega_pirate',
+        name: 'Omega Dreadnought',
+        rarity: 'legendary',
+        price: 1500,
+        owned: false,
+        desc: 'Crimson & obsidian armored warlord of Treasure Island.',
+        colors: { coat: 0x090d16, trim: 0xef4444, skin: 0x334155, hat: 0x7f1d1d, visor: 0xef4444, pickaxe: 0xef4444 }
+      }
+    ];
+
+    const PlayerProfile = {
+      tokens: 1250,
+      wins: 0,
+      elimsTotal: 0,
+      equippedSkinId: 'blackbeard',
+      dailyClaimed: false,
+      getSkin() {
+        return SKINS_CATALOG.find(s => s.id === this.equippedSkinId) || SKINS_CATALOG[0];
+      }
+    };
+
+    function showToast(icon, text) {
+      const el = document.getElementById('gameToast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = text;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function updateTokenUI() {
+      document.getElementById('lobbyTokenCount').textContent = PlayerProfile.tokens.toLocaleString();
+      document.getElementById('careerWinsBadge').textContent = `${PlayerProfile.wins} VICTORY ROYALE${PlayerProfile.wins === 1 ? '' : 'S'}`;
+      document.getElementById('passTier').textContent = Math.min(100, 4 + PlayerProfile.wins * 2 + Math.floor(PlayerProfile.elimsTotal / 3));
+      const skin = PlayerProfile.getSkin();
+      document.getElementById('activeSkinTitle').textContent = skin.name.toUpperCase();
+      document.getElementById('activeSkinDesc').textContent = skin.desc;
+    }
+
+    function claimDailyPirateChest() {
+      if (PlayerProfile.dailyClaimed) {
+        showToast('⏳', 'Daily Pirate Chest already claimed! Win matches for more tokens.');
+        return;
+      }
+      PlayerProfile.dailyClaimed = true;
+      PlayerProfile.tokens += 250;
+      SoundFX.pirateToken();
+      updateTokenUI();
+      const btn = document.getElementById('dailyChestBtn');
+      btn.innerHTML = '<i class="bi bi-check-circle-fill"></i><span>CLAIMED</span>';
+      btn.style.opacity = '0.65';
+      showToast('🪙', '+250 Pirate Tokens added to your Treasury!');
+    }
+
+    function switchLobbyTab(tabName) {
+      document.querySelectorAll('.nav-fn-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['play', 'locker', 'shop', 'guide'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('d-none', t !== tabName);
+      });
+      if (tabName === 'locker') renderLockerGrid();
+      if (tabName === 'shop') renderShopGrid();
+    }
+
+    function renderLockerGrid() {
+      const grid = document.getElementById('lockerGrid');
+      const ownedSkins = SKINS_CATALOG.filter(s => s.owned);
+      grid.innerHTML = ownedSkins.map(skin => {
+        const isEquipped = skin.id === PlayerProfile.equippedSkinId;
+        const hexCoat = '#' + skin.colors.coat.toString(16).padStart(6, '0');
+        const hexTrim = '#' + skin.colors.trim.toString(16).padStart(6, '0');
+        return `
+          <div class="col-md-4 col-sm-6">
+            <div class="item-card rarity-${skin.rarity} ${isEquipped ? 'equipped' : ''}" onclick="equipSkin('${skin.id}')">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-dark text-uppercase">${skin.rarity}</span>
+                ${isEquipped ? '<span class="badge bg-warning text-dark fw-bold">EQUIPPED</span>' : ''}
+              </div>
+              <div class="d-flex align-items-center gap-3 my-2">
+                <div style="width:52px;height:52px;border-radius:14px;background:${hexCoat};border:3px solid ${hexTrim};display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
+                  🏴‍☠️
+                </div>
+                <div>
+                  <div class="font-fortnite fs-5 lh-1">${skin.name}</div>
+                  <div class="small text-white-75 mt-1">${skin.desc}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShopGrid() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = SKINS_CATALOG.map(skin => {
+        const hexCoat = '#' + skin.colors.coat.toString(16).padStart(6, '0');
+        const hexTrim = '#' + skin.colors.trim.toString(16).padStart(6, '0');
+        return `
+          <div class="col-md-4 col-sm-6">
+            <div class="item-card rarity-${skin.rarity} h-100 d-flex flex-column justify-content-between" onclick="previewOrBuySkin('${skin.id}')">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge bg-dark text-uppercase">${skin.rarity}</span>
+                  ${skin.owned
+                    ? '<span class="badge bg-success">OWNED</span>'
+                    : `<span class="badge bg-warning text-dark fw-bold">🪙 ${skin.price}</span>`
+                  }
+                </div>
+                <div class="d-flex align-items-center gap-3 my-2">
+                  <div style="width:54px;height:54px;border-radius:14px;background:${hexCoat};border:3px solid ${hexTrim};display:flex;align-items:center;justify-content:center;font-size:1.6rem;">
+                    ☠️
+                  </div>
+                  <div>
+                    <div class="font-fortnite fs-5 lh-1">${skin.name}</div>
+                    <div class="small text-white-75 mt-1">${skin.desc}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3">
+                ${skin.owned
+                  ? `<button class="btn btn-sm btn-light w-100 rounded-pill fw-bold" onclick="event.stopPropagation();equipSkin('${skin.id}')">EQUIP OUTFIT</button>`
+                  : `<button class="btn btn-sm btn-warning w-100 rounded-pill fw-bold" onclick="event.stopPropagation();buySkin('${skin.id}')">UNLOCK FOR ${skin.price} TOKENS</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function equipSkin(skinId) {
+      const skin = SKINS_CATALOG.find(s => s.id === skinId);
+      if (!skin || !skin.owned) return;
+      PlayerProfile.equippedSkinId = skinId;
+      applySkinToCharacterMesh(lobbyCharacterMesh, skin);
+      applySkinToCharacterMesh(playerMesh, skin);
+      updateTokenUI();
+      renderLockerGrid();
+      renderShopGrid();
+      SoundFX.drinkShield();
+      showToast('🏴‍☠️', `Equipped ${skin.name}!`);
+    }
+
+    function previewOrBuySkin(skinId) {
+      const skin = SKINS_CATALOG.find(s => s.id === skinId);
+      if (!skin) return;
+      applySkinToCharacterMesh(lobbyCharacterMesh, skin);
+      showToast('👀', `Previewing ${skin.name} on 3D Stage!`);
+    }
+
+    function buySkin(skinId) {
+      const skin = SKINS_CATALOG.find(s => s.id === skinId);
+      if (!skin || skin.owned) return;
+      if (PlayerProfile.tokens < skin.price) {
+        showToast('⚠️', `Need ${skin.price - PlayerProfile.tokens} more Pirate Tokens!`);
+        return;
+      }
+      PlayerProfile.tokens -= skin.price;
+      skin.owned = true;
+      PlayerProfile.equippedSkinId = skin.id;
+      applySkinToCharacterMesh(lobbyCharacterMesh, skin);
+      applySkinToCharacterMesh(playerMesh, skin);
+      SoundFX.pirateToken();
+      updateTokenUI();
+      renderShopGrid();
+      showToast('🎉', `Unlocked & Equipped ${skin.name}!`);
+    }
+
+    function toggleAudioMute() {
+      const isMuted = SoundFX.toggleMute();
+      const btn = document.getElementById('muteAudioBtn');
+      btn.innerHTML = isMuted
+        ? '<i class="bi bi-volume-mute-fill text-danger me-1"></i>SFX: OFF'
+        : '<i class="bi bi-volume-up-fill text-warning me-1"></i>SFX: ON';
+    }
+
+    // ==================== 3. THREE.JS 3D WORLD & CHARACTER BUILDER ====================
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x38bdf8);
+    scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    // Lighting (Vibrant Fortnite Daytime Sun + Hemisphere Fill)
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x15803d, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    dirLight.position.set(120, 190, 90);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 520;
+    const dShadow = 220;
+    dirLight.shadow.camera.left = -dShadow;
+    dirLight.shadow.camera.right = dShadow;
+    dirLight.shadow.camera.top = dShadow;
+    dirLight.shadow.camera.bottom = -dShadow;
+    scene.add(dirLight);
+
+    /**
+     * Builds a stylized 3D Fortnite Pirate Character rig with swappable skin colors,
+     * pirate captain tricorn hat, glider wings, and pickaxe/weapon in hand.
+     */
+    function createCharacterRig(skin) {
+      const root = new THREE.Group();
+
+      const coatMat = new THREE.MeshStandardMaterial({ color: skin.colors.coat, roughness: 0.45 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: skin.colors.trim, roughness: 0.3, metalness: 0.4 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: skin.colors.skin, roughness: 0.55 });
+      const hatMat = new THREE.MeshStandardMaterial({ color: skin.colors.hat, roughness: 0.5 });
+      const visorMat = new THREE.MeshStandardMaterial({
+        color: skin.colors.visor,
+        emissive: skin.colors.visor,
+        emissiveIntensity: 0.55
+      });
+      const pickaxeMat = new THREE.MeshStandardMaterial({
+        color: skin.colors.pickaxe,
+        emissive: skin.colors.pickaxe,
+        emissiveIntensity: 0.35,
+        metalness: 0.7,
+        roughness: 0.2
+      });
+
+      // Torso (Pirate Coat)
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 0.65), coatMat);
+      torso.position.y = 1.65;
+      torso.castShadow = true;
+      root.add(torso);
+
+      // Gold/Neon Belt & Sash
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.22, 0.72), trimMat);
+      belt.position.y = 1.05;
+      root.add(belt);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), skinMat);
+      head.position.y = 2.82;
+      head.castShadow = true;
+      root.add(head);
+
+      // Glowing Eyes / Visor
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.18, 0.1), visorMat);
+      visor.position.set(0, 2.86, 0.41);
+      root.add(visor);
+
+      // Pirate Captain Hat
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.95, 0.12, 6), hatMat);
+      hatBrim.position.y = 3.25;
+      root.add(hatBrim);
+
+      const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.42, 6), hatMat);
+      hatCrown.position.y = 3.48;
+      root.add(hatCrown);
+
+      const hatEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.12), trimMat);
+      hatEmblem.position.set(0, 3.45, 0.52);
+      root.add(hatEmblem);
+
+      // Left & Right Legs
+      const legGeo = new THREE.BoxGeometry(0.44, 0.95, 0.48);
+      const leftLeg = new THREE.Mesh(legGeo, hatMat);
+      leftLeg.position.set(-0.32, 0.48, 0);
+      leftLeg.castShadow = true;
+      root.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(legGeo, hatMat);
+      rightLeg.position.set(0.32, 0.48, 0);
+      rightLeg.castShadow = true;
+      root.add(rightLeg);
+
+      // Left & Right Arms
+      const armGeo = new THREE.BoxGeometry(0.36, 1.15, 0.38);
+      const leftArm = new THREE.Mesh(armGeo, coatMat);
+      leftArm.position.set(-0.82, 1.72, 0);
+      leftArm.castShadow = true;
+      root.add(leftArm);
+
+      const rightArm = new THREE.Mesh(armGeo, coatMat);
+      rightArm.position.set(0.82, 1.72, 0.25);
+      rightArm.rotation.x = -0.65;
+      rightArm.castShadow = true;
+      root.add(rightArm);
+
+      // Pickaxe / Weapon Prop attached to Right Arm
+      const weaponGroup = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 8), trimMat);
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.set(0, -0.45, 0.55);
+      weaponGroup.add(shaft);
+
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.22), pickaxeMat);
+      blade.position.set(0, -0.45, 1.18);
+      weaponGroup.add(blade);
+      rightArm.add(weaponGroup);
+
+      // Deployable Glider (Hidden until skydiving with glider open)
+      const glider = new THREE.Group();
+      const sail = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.14, 1.8),
+        new THREE.MeshStandardMaterial({ color: skin.colors.trim, roughness: 0.35 })
+      );
+      sail.position.set(0, 4.3, 0);
+      glider.add(sail);
+      glider.visible = false;
+      root.add(glider);
+
+      root.userData = {
+        coatMat, trimMat, skinMat, hatMat, visorMat, pickaxeMat,
+        leftLeg, rightLeg, leftArm, rightArm, glider
+      };
+      return root;
+    }
+
+    function applySkinToCharacterMesh(rig, skin) {
+      if (!rig || !rig.userData) return;
+      const u = rig.userData;
+      u.coatMat.color.setHex(skin.colors.coat);
+      u.trimMat.color.setHex(skin.colors.trim);
+      u.skinMat.color.setHex(skin.colors.skin);
+      u.hatMat.color.setHex(skin.colors.hat);
+      u.visorMat.color.setHex(skin.colors.visor);
+      u.visorMat.emissive.setHex(skin.colors.visor);
+      u.pickaxeMat.color.setHex(skin.colors.pickaxe);
+      u.pickaxeMat.emissive.setHex(skin.colors.pickaxe);
+    }
+
+    // ==================== 4. ISLAND MAP, POIs, CHESTS, TREES & STORM ====================
+    const ISLAND_RADIUS = 230;
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // Ocean Water
+    const oceanMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1600, 1600),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.2 })
+    );
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.y = -0.6;
+    worldGroup.add(oceanMesh);
+
+    // Sandy Beach Rim
+    const beachMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(ISLAND_RADIUS + 14, ISLAND_RADIUS + 26, 1.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85 })
+    );
+    beachMesh.position.y = -0.3;
+    beachMesh.receiveShadow = true;
+    worldGroup.add(beachMesh);
+
+    // Lush Green Battle Royale Island Grass
+    const grassMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 4, 1.4, 48),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 })
+    );
+    grassMesh.position.y = 0;
+    grassMesh.receiveShadow = true;
+    worldGroup.add(grassMesh);
+
+    // Pirate Lagoon / Loot Lake in Center-West
+    const lakeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(36, 36, 1.48, 32),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15 })
+    );
+    lakeMesh.position.set(-48, 0.02, 24);
+    worldGroup.add(lakeMesh);
+
+    // Lobby Pedestal Stage
+    const lobbyStage = new THREE.Group();
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.8, 0.5, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.25 })
+    );
+    pedestal.position.y = 0.95;
+    const neonRing = new THREE.Mesh(
+      new THREE.TorusGeometry(3.3, 0.1, 12, 36),
+      new THREE.MeshBasicMaterial({ color: 0x00d2ff })
+    );
+    neonRing.rotation.x = Math.PI / 2;
+    neonRing.position.y = 1.22;
+    lobbyStage.add(pedestal, neonRing);
+    lobbyStage.position.set(0, 0, 0);
+    scene.add(lobbyStage);
+
+    const lobbyCharacterMesh = createCharacterRig(PlayerProfile.getSkin());
+    lobbyCharacterMesh.position.set(0, 1.2, 0);
+    lobbyStage.add(lobbyCharacterMesh);
+
+    // Flying Pirate Battle Galleon (Battle Bus)
+    const battleGalleon = new THREE.Group();
+    const hull = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 4.5, 24),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+    );
+    const mast = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.5, 16, 8),
+      new THREE.MeshStandardMaterial({ color: 0x451a03 })
+    );
+    mast.position.y = 8;
+    const mainSail = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 9, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+    );
+    mainSail.position.set(0, 9, 1);
+    const balloon = new THREE.Mesh(
+      new THREE.SphereGeometry(7.5, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+    );
+    balloon.scale.set(1, 0.85, 1.65);
+    balloon.position.y = 19;
+    battleGalleon.add(hull, mast, mainSail, balloon);
+    battleGalleon.visible = false;
+    scene.add(battleGalleon);
+
+    // Storm Cylinder Visual
+    const stormGeo = new THREE.CylinderGeometry(240, 240, 140, 48, 1, true);
+    const stormMat = new THREE.MeshBasicMaterial({
+      color: 0xa855f7,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide
+    });
+    const stormCylinder = new THREE.Mesh(stormGeo, stormMat);
+    stormCylinder.position.y = 65;
+    stormCylinder.visible = false;
+    scene.add(stormCylinder);
+
+    // Harvestable Props, POI Buildings, Chests & Player Builds
+    let harvestables = [];
+    let treasureChests = [];
+    let builtStructures = [];
+    let projectiles = [];
+    let aiBots = [];
+
+    function populateIslandEnvironment() {
+      // Clear previous match objects
+      harvestables.forEach(h => worldGroup.remove(h.mesh));
+      treasureChests.forEach(c => worldGroup.remove(c.mesh));
+      builtStructures.forEach(b => worldGroup.remove(b.mesh));
+      aiBots.forEach(bot => scene.remove(bot.mesh));
+      projectiles.forEach(p => scene.remove(p.mesh));
+
+      harvestables = [];
+      treasureChests = [];
+      builtStructures = [];
+      aiBots = [];
+      projectiles = [];
+
+      // 1. Pirate Tilted Towers / Fort Buildings
+      const poiLocations = [
+        { x: 35, z: -35, w: 14, h: 18, d: 14, color: 0x94a3b8 },
+        { x: 56, z: -28, w: 12, h: 12, d: 12, color: 0xb45309 },
+        { x: -85, z: -70, w: 15, h: 14, d: 15, color: 0xd97706 },
+        { x: 95, z: 75, w: 16, h: 16, d: 14, color: 0x64748b },
+        { x: -30, z: 110, w: 14, h: 11, d: 14, color: 0x92400e }
+      ];
+
+      poiLocations.forEach(poi => {
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(poi.w, poi.h, poi.d),
+          new THREE.MeshStandardMaterial({ color: poi.color, roughness: 0.7 })
+        );
+        bldg.position.set(poi.x, poi.h / 2 + 0.5, poi.z);
+        bldg.castShadow = true;
+        bldg.receiveShadow = true;
+        worldGroup.add(bldg);
+        harvestables.push({ mesh: bldg, type: 'stone', hp: 250, radius: Math.max(poi.w, poi.d) * 0.55 });
+      });
+
+      // 2. Trees (Wood) & Boulders (Stone)
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 18 + Math.random() * (ISLAND_RADIUS - 30);
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        // Avoid lake center
+        if (Math.hypot(x + 48, z - 24) < 40) continue;
+
+        if (i % 3 !== 0) {
+          // Stylized Fortnite Tree
+          const tree = new THREE.Group();
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.85, 4.5, 7),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          trunk.position.y = 2.5;
+          trunk.castShadow = true;
+          const leaves = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(3.2, 0),
+            new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 })
+          );
+          leaves.position.y = 6.2;
+          leaves.castShadow = true;
+          tree.add(trunk, leaves);
+          tree.position.set(x, 0.5, z);
+          worldGroup.add(tree);
+          harvestables.push({ mesh: tree, type: 'wood', hp: 90, radius: 2.2 });
+        } else {
+          // Stone Boulder
+          const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(2.3, 0),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
+          );
+          rock.position.set(x, 1.8, z);
+          rock.castShadow = true;
+          worldGroup.add(rock);
+          harvestables.push({ mesh: rock, type: 'stone', hp: 110, radius: 2.4 });
+        }
+      }
+
+      // 3. Glowing Golden Pirate Treasure Chests
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2 + Math.random() * 0.25;
+        const dist = 25 + Math.random() * (ISLAND_RADIUS - 42);
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const chestGroup = new THREE.Group();
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 1.3, 1.4),
+          new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            emissive: 0xd97706,
+            emissiveIntensity: 0.45,
+            metalness: 0.5,
+            roughness: 0.25
+          })
+        );
+        box.position.y = 1.2;
+        const glowRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.4, 1.9, 20),
+          new THREE.MeshBasicMaterial({ color: 0xffe600, side: THREE.DoubleSide })
+        );
+        glowRing.rotation.x = -Math.PI / 2;
+        glowRing.position.y = 0.75;
+        chestGroup.add(box, glowRing);
+        chestGroup.position.set(x, 0, z);
+        worldGroup.add(chestGroup);
+
+        treasureChests.push({ mesh: chestGroup, x, z, opened: false });
+      }
+    }
+
+    // ==================== 5. PLAYER & BATTLE ROYALE STATE ====================
+    const WEAPONS = [
+      { name: 'TWIN CUTLASS PICKAXE', type: 'melee', damage: 35, cooldown: 0.42, range: 5.5 },
+      { name: 'RARE ASSAULT RIFLE', type: 'gun', damage: 24, cooldown: 0.16, speed: 155, spread: 0.025, color: 0xffe600 },
+      { name: 'TACTICAL PUMP SHOTGUN', type: 'shotgun', damage: 18, pellets: 6, cooldown: 0.75, speed: 125, spread: 0.11, color: 0xff9f1c },
+      { name: 'EPIC PIRATE FLINTLOCK SNIPER', type: 'gun', damage: 85, cooldown: 1.05, speed: 220, spread: 0.004, color: 0xc084fc },
+      { name: 'CHUG SPLASH SHIELD POTION', type: 'heal', amount: 50, cooldown: 0.8 }
+    ];
+
+    const playerMesh = createCharacterRig(PlayerProfile.getSkin());
+    playerMesh.visible = false;
+    scene.add(playerMesh);
+
+    const MatchState = {
+      active: false,
+      phase: 'lobby', // 'bus', 'skydive', 'ground', 'ended'
+      busProgress: 0,
+      busStart: new THREE.Vector3(-230, 95, -160),
+      busEnd: new THREE.Vector3(230, 95, 160),
+      gliderDeployed: false,
+
+      pos: new THREE.Vector3(0, 1.2, 0),
+      vel: new THREE.Vector3(0, 0, 0),
+      yaw: 0,
+      pitch: 0.22,
+      onGround: true,
+
+      hp: 100,
+      shield: 50,
+      wood: 150,
+      stone: 60,
+      metal: 30,
+      potions: 2,
+      activeSlot: 0,
+      fireTimer: 0,
+
+      elims: 0,
+      tokensEarned: 0,
+      stormRadius: 240,
+      stormTargetRadius: 240,
+      stormTimer: 90,
+      stormPhase: 1,
+      stormTickTimer: 0
+    };
+
+    const Input = {
+      keys: {},
+      mouseDown: false,
+      lobbyDrag: false,
+      lastMouseX: 0
+    };
+
+    // ==================== 6. START MATCH, SKYDIVING & AI BOTS ====================
+    function startBattleRoyaleMatch() {
+      SoundFX.chestOpen();
+      document.getElementById('lobbyUI').style.display = 'none';
+      document.getElementById('endMatchModal').classList.add('d-none');
+      document.getElementById('endMatchModal').classList.remove('d-flex');
+      document.getElementById('matchHUD').style.display = 'block';
+      document.getElementById('busPrompt').style.display = 'block';
+      document.getElementById('pointerLockBanner').style.display = 'block';
+
+      lobbyStage.visible = false;
+      playerMesh.visible = true;
+      applySkinToCharacterMesh(playerMesh, PlayerProfile.getSkin());
+      playerMesh.userData.glider.visible = false;
+
+      populateIslandEnvironment();
+
+      // Reset Match State
+      MatchState.active = true;
+      MatchState.phase = 'bus';
+      MatchState.busProgress = 0;
+      MatchState.gliderDeployed = false;
+      MatchState.hp = 100;
+      MatchState.shield = 50;
+      MatchState.wood = 150;
+      MatchState.stone = 60;
+      MatchState.metal = 30;
+      MatchState.potions = 2;
+      MatchState.activeSlot = 1; // Start with Assault Rifle ready
+      MatchState.elims = 0;
+      MatchState.tokensEarned = 0;
+      MatchState.stormRadius = 240;
+      MatchState.stormTimer = 75;
+      MatchState.stormPhase = 1;
+
+      battleGalleon.visible = true;
+      stormCylinder.visible = true;
+      stormCylinder.scale.set(1, 1, 1);
+
+      document.getElementById('killFeed').innerHTML = '';
+      selectWeaponSlot(1);
+      spawnAIBots(19);
+      updateMatchHUD();
+    }
+
+    function spawnAIBots(count) {
+      const botNames = [
+        'Captain_Jack99', 'TiltedSweat_TTV', 'ScurvyDog_42', 'NeonNinja_FN',
+        'KrakenSlayer', 'BuccaneerBot', 'LootLlamaKing', 'SkullRanger_OG',
+        'DavyJones_X', 'PlunderQueen', 'StormRunner', 'Crank90s_Pirate',
+        'BlackPearl_PRO', 'GoldenHook', 'SeaDog_Alpha', 'ShadowCorsair',
+        'TreasureHunter', 'ReefRaider', 'CannonBall_Kid'
+      ];
+
+      const diff = document.getElementById('botDifficultySelect').value;
+      const aimAcc = diff === 'casual' ? 0.35 : diff === 'kraken' ? 0.82 : 0.58;
+
+      for (let i = 0; i < count; i++) {
+        const skin = SKINS_CATALOG[i % SKINS_CATALOG.length];
+        const mesh = createCharacterRig(skin);
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+        const dist = 35 + Math.random() * (ISLAND_RADIUS - 55);
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        mesh.position.set(x, 0.7, z);
+        scene.add(mesh);
+
+        aiBots.push({
+          name: botNames[i % botNames.length],
+          mesh,
+          hp: 100,
+          shield: 50,
+          alive: true,
+          yaw: Math.random() * Math.PI * 2,
+          moveTimer: Math.random() * 3,
+          fireCooldown: 0.6 + Math.random() * 1.2,
+          aimAccuracy: aimAcc
+        });
+      }
+    }
+
+    function jumpFromBattleGalleon() {
+      if (MatchState.phase !== 'bus') return;
+      MatchState.phase = 'skydive';
+      MatchState.pos.copy(battleGalleon.position);
+      MatchState.vel.set(0, -14, 0);
+      battleGalleon.visible = false;
+      document.getElementById('busPrompt').innerHTML = `
+        <div class="font-fortnite fs-5 text-info">SKYDIVING OVER TREASURE ISLAND</div>
+        <div class="small fw-bold">PRESS <span class="badge bg-info text-dark">SPACE</span> TO DEPLOY GLIDER</div>
+      `;
+      SoundFX.pickaxeSwing();
+    }
+
+    function toggleGlider() {
+      if (MatchState.phase !== 'skydive') return;
+      MatchState.gliderDeployed = !MatchState.gliderDeployed;
+      playerMesh.userData.glider.visible = MatchState.gliderDeployed;
+      SoundFX.buildPlace();
+    }
+
+    // ==================== 7. BUILDING SYSTEM (Q = WALL, E = RAMP, F = FLOOR) ====================
+    function placeFortniteBuild(pieceType) {
+      if (!MatchState.active || MatchState.phase !== 'ground') return;
+
+      let matType = 'wood';
+      let color = 0xd97706;
+      if (MatchState.wood >= 10) {
+        MatchState.wood -= 10;
+        matType = 'wood';
+        color = 0xd97706;
+      } else if (MatchState.stone >= 10) {
+        MatchState.stone -= 10;
+        matType = 'stone';
+        color = 0x94a3b8;
+      } else if (MatchState.metal >= 10) {
+        MatchState.metal -= 10;
+        matType = 'metal';
+        color = 0x38bdf8;
+      } else {
+        showToast('🪵', 'Not enough materials! Hit trees/rocks with Pickaxe (1)');
+        return;
+      }
+
+      // Snap grid in front of player
+      const forwardX = -Math.sin(MatchState.yaw);
+      const forwardZ = -Math.cos(MatchState.yaw);
+      const rawX = MatchState.pos.x + forwardX * 4.5;
+      const rawZ = MatchState.pos.z + forwardZ * 4.5;
+      const gridX = Math.round(rawX / 4) * 4;
+      const gridZ = Math.round(rawZ / 4) * 4;
+      const snapYaw = Math.round(MatchState.yaw / (Math.PI / 2)) * (Math.PI / 2);
+
+      let geo;
+      let yOffset = 2.6;
+      let rotX = 0;
+
+      if (pieceType === 'wall') {
+        geo = new THREE.BoxGeometry(4.2, 4.0, 0.35);
+        yOffset = 2.6;
+      } else if (pieceType === 'ramp') {
+        geo = new THREE.BoxGeometry(4.2, 0.35, 5.4);
+        yOffset = 2.2;
+        rotX = Math.PI / 4.2;
+      } else {
+        geo = new THREE.BoxGeometry(4.2, 0.35, 4.2);
+        yOffset = Math.max(0.85, MatchState.pos.y - 0.1);
+      }
+
+      const mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.55,
+        transparent: true,
+        opacity: 0.92
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(gridX, yOffset, gridZ);
+      mesh.rotation.y = snapYaw;
+      if (rotX) mesh.rotateX(rotX);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      worldGroup.add(mesh);
+
+      builtStructures.push({ mesh, hp: 140, type: pieceType, x: gridX, z: gridZ });
+      SoundFX.buildPlace();
+      updateMatchHUD();
+
+      // Highlight UI build slot briefly
+      const slotEl = document.getElementById(`build-${pieceType}`);
+      if (slotEl) {
+        slotEl.classList.add('active-build');
+        setTimeout(() => slotEl.classList.remove('active-build'), 220);
+      }
+    }
+
+    // ==================== 8. WEAPONS, SHOOTING, HARVESTING & LOOTING ====================
+    function selectWeaponSlot(idx) {
+      MatchState.activeSlot = idx;
+      document.querySelectorAll('.weapon-slot').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+      });
+      document.getElementById('equippedWeaponBanner').textContent = WEAPONS[idx].name;
+    }
+
+    function useEquippedItem() {
+      if (!MatchState.active || MatchState.phase !== 'ground') return;
+      if (MatchState.fireTimer > 0) return;
+
+      const weapon = WEAPONS[MatchState.activeSlot];
+      MatchState.fireTimer = weapon.cooldown;
+
+      // Animate character right arm swing/recoil
+      playerMesh.userData.rightArm.rotation.x = -1.25;
+      setTimeout(() => {
+        if (playerMesh.userData) playerMesh.userData.rightArm.rotation.x = -0.65;
+      }, 110);
+
+      if (weapon.type === 'heal') {
+        if (MatchState.potions <= 0) {
+          showToast('🧪', 'No Chug Splashes left! Open Pirate Chests to find more.');
+          return;
+        }
+        if (MatchState.shield >= 100 && MatchState.hp >= 100) {
+          showToast('✨', 'Already at Max Health & Shield!');
+          return;
+        }
+        MatchState.potions--;
+        MatchState.shield = Math.min(100, MatchState.shield + weapon.amount);
+        MatchState.hp = Math.min(100, MatchState.hp + 20);
+        SoundFX.drinkShield();
+        document.getElementById('potionCountLabel').textContent = `CHUG x${MatchState.potions}`;
+        showToast('🛡️', '+50 Shield & +20 HP Restored!');
+        updateMatchHUD();
+        return;
+      }
+
+      if (weapon.type === 'melee') {
+        SoundFX.pickaxeSwing();
+        const forward = new THREE.Vector3(-Math.sin(MatchState.yaw), 0, -Math.cos(MatchState.yaw));
+        const hitPoint = MatchState.pos.clone().addScaledVector(forward, 3.2);
+
+        // Check Harvestables (Trees/Rocks/Buildings)
+        for (let i = harvestables.length - 1; i >= 0; i--) {
+          const h = harvestables[i];
+          if (h.mesh.position.distanceTo(hitPoint) < h.radius + 2.4) {
+            h.hp -= weapon.damage;
+            SoundFX.harvestHit();
+            triggerHitmarker();
+            if (h.type === 'wood') MatchState.wood += 25;
+            else MatchState.stone += 20;
+
+            if (h.hp <= 0) {
+              worldGroup.remove(h.mesh);
+              harvestables.splice(i, 1);
+              MatchState.tokensEarned += 10;
+              showToast('🪵', '+25 Mats & +10 Pirate Tokens!');
+            }
+            updateMatchHUD();
+            return;
+          }
+        }
+
+        // Melee hit on AI Bots
+        aiBots.forEach(bot => {
+          if (bot.alive && bot.mesh.position.distanceTo(hitPoint) < 3.4) {
+            damageBot(bot, weapon.damage, 'Pickaxe');
+          }
+        });
+        return;
+      }
+
+      // Ranged Firearms (AR, Shotgun, Flintlock Sniper)
+      if (weapon.name.includes('AR')) SoundFX.shootAR();
+      else if (weapon.type === 'shotgun') SoundFX.shootShotgun();
+      else SoundFX.shootSniper();
+
+      const pellets = weapon.pellets || 1;
+      for (let p = 0; p < pellets; p++) {
+        const spreadYaw = MatchState.yaw + (Math.random() - 0.5) * weapon.spread;
+        const spreadPitch = (MatchState.pitch - 0.18) + (Math.random() - 0.5) * weapon.spread;
+
+        const dir = new THREE.Vector3(
+          -Math.sin(spreadYaw) * Math.cos(spreadPitch),
+          -Math.sin(spreadPitch),
+          -Math.cos(spreadYaw) * Math.cos(spreadPitch)
+        ).normalize();
+
+        spawnProjectile(
+          MatchState.pos.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(dir, 1.4),
+          dir,
+          weapon.speed,
+          weapon.damage,
+          weapon.color,
+          'player',
+          weapon.name
+        );
+      }
+    }
+
+    function spawnProjectile(origin, dir, speed, damage, colorHex, owner, weaponName) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 6, 6),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      mesh.position.copy(origin);
+      scene.add(mesh);
+      projectiles.push({ mesh, dir, speed, damage, owner, weaponName, life: 1.8 });
+    }
+
+    function triggerHitmarker() {
+      SoundFX.hitmarker();
+      const hm = document.getElementById('hitmarker');
+      hm.style.opacity = '1';
+      clearTimeout(hm._t);
+      hm._t = setTimeout(() => { hm.style.opacity = '0'; }, 130);
+    }
+
+    function damageBot(bot, amount, weaponName) {
+      if (!bot.alive) return;
+      triggerHitmarker();
+
+      if (bot.shield > 0) {
+        const absorbed = Math.min(bot.shield, amount);
+        bot.shield -= absorbed;
+        amount -= absorbed;
+      }
+      bot.hp -= amount;
+
+      // Smart AI Reaction: Build a defensive wall when shot!
+      if (bot.alive && Math.random() < 0.45) {
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 3.6, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0xb45309 })
+        );
+        wall.position.copy(bot.mesh.position).add(new THREE.Vector3(Math.sin(bot.yaw) * 2.5, 1.8, Math.cos(bot.yaw) * 2.5));
+        wall.rotation.y = bot.yaw;
+        worldGroup.add(wall);
+        builtStructures.push({ mesh: wall, hp: 100, type: 'wall', x: wall.position.x, z: wall.position.z });
+      }
+
+      if (bot.hp <= 0) {
+        bot.alive = false;
+        scene.remove(bot.mesh);
+        MatchState.elims++;
+        MatchState.tokensEarned += 50;
+        MatchState.wood += 50;
+        MatchState.stone += 30;
+        SoundFX.pirateToken();
+        addKillFeed(`🏴‍☠️ YOU eliminated ${bot.name} (+50 Tokens)`);
+        updateMatchHUD();
+        checkVictoryCondition();
+      }
+    }
+
+    function damagePlayer(amount, sourceName) {
+      if (!MatchState.active || MatchState.phase === 'ended') return;
+      if (MatchState.shield > 0) {
+        const absorbed = Math.min(MatchState.shield, amount);
+        MatchState.shield -= absorbed;
+        amount -= absorbed;
+      }
+      MatchState.hp = Math.max(0, MatchState.hp - amount);
+      updateMatchHUD();
+
+      if (MatchState.hp <= 0) {
+        finishMatch(false, sourceName);
+      }
+    }
+
+    function addKillFeed(text) {
+      const feed = document.getElementById('killFeed');
+      const item = document.createElement('div');
+      item.className = 'glass-pill px-3 py-1 small fw-semibold text-white';
+      item.style.fontSize = '0.75rem';
+      item.textContent = text;
+      feed.prepend(item);
+      if (feed.children.length > 4) feed.removeChild(feed.lastChild);
+    }
+
+    function checkVictoryCondition() {
+      const aliveBots = aiBots.filter(b => b.alive).length;
+      if (aliveBots === 0 && MatchState.hp > 0) {
+        finishMatch(true, 'Treasure Island');
+      }
+    }
+
+    function finishMatch(isVictory, eliminatedBy) {
+      if (MatchState.phase === 'ended') return;
+      MatchState.phase = 'ended';
+      MatchState.active = false;
+
+      if (document.pointerLockElement) document.exitPointerLock();
+
+      const aliveBots = aiBots.filter(b => b.alive).length;
+      const placement = isVictory ? 1 : aliveBots + 1;
+
+      if (isVictory) {
+        MatchState.tokensEarned += 300;
+        PlayerProfile.wins++;
+        SoundFX.victory();
+      }
+
+      PlayerProfile.elimsTotal += MatchState.elims;
+      PlayerProfile.tokens += MatchState.tokensEarned;
+      updateTokenUI();
+
+      document.getElementById('endMatchBadge').textContent = isVictory ? '#1 VICTORY ROYALE!' : `ELIMINATED • #${placement}`;
+      document.getElementById('endMatchBadge').className = `badge ${isVictory ? 'bg-warning text-dark' : 'bg-danger text-white'} font-hud fs-6 px-3 py-2 mb-2`;
+      document.getElementById('endMatchTitle').textContent = isVictory ? 'VICTORY ROYALE!' : 'BETTER LUCK NEXT VOYAGE!';
+      document.getElementById('endMatchTitle').style.color = isVictory ? '#ffd166' : '#f87171';
+      document.getElementById('endMatchSubtitle').textContent = isVictory
+        ? 'You outlasted every rival on Treasure Island and claimed the Pirate Crown!'
+        : `Eliminated by ${eliminatedBy}. Keep your Pirate Tokens earned this match!`;
+
+      document.getElementById('endPlacement').textContent = `#${placement}`;
+      document.getElementById('endElims').textContent = MatchState.elims;
+      document.getElementById('endTokensEarned').textContent = `+${MatchState.tokensEarned}`;
+
+      const modal = document.getElementById('endMatchModal');
+      modal.classList.remove('d-none');
+      modal.classList.add('d-flex');
+    }
+
+    function returnToLobby() {
+      document.getElementById('endMatchModal').classList.add('d-none');
+      document.getElementById('endMatchModal').classList.remove('d-flex');
+      document.getElementById('matchHUD').style.display = 'none';
+      document.getElementById('stormVignette').classList.remove('in-storm');
+      document.getElementById('lobbyUI').style.display = 'flex';
+
+      playerMesh.visible = false;
+      battleGalleon.visible = false;
+      stormCylinder.visible = false;
+      lobbyStage.visible = true;
+      updateTokenUI();
+    }
+
+    // ==================== 9. HUD & MINIMAP RENDERING ====================
+    function updateMatchHUD() {
+      document.getElementById('hudShieldText').textContent = `${Math.ceil(MatchState.shield)} / 100`;
+      document.getElementById('hudShieldBar').style.width = `${MatchState.shield}%`;
+      document.getElementById('hudHealthText').textContent = `${Math.ceil(MatchState.hp)} / 100`;
+      document.getElementById('hudHealthBar').style.width = `${MatchState.hp}%`;
+
+      document.getElementById('hudWoodCount').textContent = MatchState.wood;
+      document.getElementById('hudStoneCount').textContent = MatchState.stone;
+      document.getElementById('hudMetalCount').textContent = MatchState.metal;
+
+      const aliveCount = aiBots.filter(b => b.alive).length + (MatchState.hp > 0 ? 1 : 0);
+      document.getElementById('hudAliveCount').textContent = aliveCount;
+      document.getElementById('hudElimCount').textContent = MatchState.elims;
+      document.getElementById('hudMatchTokens').textContent = `+${MatchState.tokensEarned}`;
+
+      const mins = Math.floor(MatchState.stormTimer / 60);
+      const secs = Math.floor(MatchState.stormTimer % 60).toString().padStart(2, '0');
+      document.getElementById('hudStormTimer').textContent = `0${mins}:${secs}`;
+    }
+
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mmCtx = minimapCanvas.getContext('2d');
+
+    function renderMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = (w * 0.44) / ISLAND_RADIUS;
+
+      mmCtx.clearRect(0, 0, w, h);
+
+      // Ocean
+      mmCtx.fillStyle = '#0369a1';
+      mmCtx.fillRect(0, 0, w, h);
+
+      // Island
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, ISLAND_RADIUS * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#22c55e';
+      mmCtx.fill();
+
+      // Pirate Lake
+      mmCtx.beginPath();
+      mmCtx.arc(cx - 48 * scale, cy + 24 * scale, 36 * scale, 0, Math.PI * 2);
+      mmCtx.fillStyle = '#38bdf8';
+      mmCtx.fill();
+
+      // Storm Circle
+      mmCtx.beginPath();
+      mmCtx.arc(cx, cy, MatchState.stormRadius * scale, 0, Math.PI * 2);
+      mmCtx.strokeStyle = '#c084fc';
+      mmCtx.lineWidth = 2.5;
+      mmCtx.stroke();
+
+      // AI Bots (Red Dots)
+      mmCtx.fillStyle = '#ef4444';
+      aiBots.forEach(bot => {
+        if (!bot.alive) return;
+        mmCtx.beginPath();
+        mmCtx.arc(cx + bot.mesh.position.x * scale, cy + bot.mesh.position.z * scale, 2.5, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+
+      // Player Arrow (Yellow Triangle)
+      const px = cx + MatchState.pos.x * scale;
+      const py = cy + MatchState.pos.z * scale;
+      mmCtx.save();
+      mmCtx.translate(px, py);
+      mmCtx.rotate(-MatchState.yaw);
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, -6);
+      mmCtx.lineTo(4.5, 5);
+      mmCtx.lineTo(-4.5, 5);
+      mmCtx.closePath();
+      mmCtx.fillStyle = '#ffe600';
+      mmCtx.fill();
+      mmCtx.restore();
+    }
+
+    // ==================== 10. MAIN GAME LOOP & PHYSICS UPDATE ====================
+    const clock = new THREE.Clock();
+
+    function updateMatchSimulation(dt) {
+      if (MatchState.fireTimer > 0) MatchState.fireTimer -= dt;
+
+      // Continuous firing when holding mouse button
+      if (Input.mouseDown && MatchState.phase === 'ground') {
+        useEquippedItem();
+      }
+
+      // 1. Battle Galleon Phase
+      if (MatchState.phase === 'bus') {
+        MatchState.busProgress += dt * 0.065;
+        battleGalleon.position.lerpVectors(MatchState.busStart, MatchState.busEnd, Math.min(1, MatchState.busProgress));
+        battleGalleon.lookAt(MatchState.busEnd);
+        MatchState.pos.copy(battleGalleon.position);
+        playerMesh.position.copy(MatchState.pos);
+
+        if (MatchState.busProgress >= 0.92) {
+          jumpFromBattleGalleon();
+        }
+      }
+      // 2. Skydiving Phase
+      else if (MatchState.phase === 'skydive') {
+        const fallSpeed = MatchState.gliderDeployed ? -9 : -28;
+        const moveSpeed = MatchState.gliderDeployed ? 26 : 18;
+
+        const forward = new THREE.Vector3(-Math.sin(MatchState.yaw), 0, -Math.cos(MatchState.yaw));
+        const right = new THREE.Vector3(Math.cos(MatchState.yaw), 0, -Math.sin(MatchState.yaw));
+
+        if (Input.keys['KeyW']) MatchState.pos.addScaledVector(forward, moveSpeed * dt);
+        if (Input.keys['KeyS']) MatchState.pos.addScaledVector(forward, -moveSpeed * dt);
+        if (Input.keys['KeyA']) MatchState.pos.addScaledVector(right, -moveSpeed * dt);
+        if (Input.keys['KeyD']) MatchState.pos.addScaledVector(right, moveSpeed * dt);
+
+        MatchState.pos.y += fallSpeed * dt;
+
+        // Auto-deploy glider near ground
+        if (MatchState.pos.y < 24 && !MatchState.gliderDeployed) {
+          toggleGlider();
+        }
+
+        // Landed on Island
+        if (MatchState.pos.y <= 0.7) {
+          MatchState.pos.y = 0.7;
+          MatchState.phase = 'ground';
+          MatchState.gliderDeployed = false;
+          playerMesh.userData.glider.visible = false;
+          document.getElementById('busPrompt').style.display = 'none';
+          showToast('⚔️', 'Landed! Loot Pirate Chests & Press Q/E/F to Build!');
+        }
+
+        playerMesh.position.copy(MatchState.pos);
+        playerMesh.rotation.y = MatchState.yaw + Math.PI;
+      }
+      // 3. Ground Combat & Movement Phase
+      else if (MatchState.phase === 'ground') {
+        const isSprinting = Input.keys['ShiftLeft'] || Input.keys['ShiftRight'];
+        const speed = isSprinting ? 18.5 : 12.5;
+
+        const forward = new THREE.Vector3(-Math.sin(MatchState.yaw), 0, -Math.cos(MatchState.yaw));
+        const right = new THREE.Vector3(Math.cos(MatchState.yaw), 0, -Math.sin(MatchState.yaw));
+        const moveVec = new THREE.Vector3();
+
+        if (Input.keys['KeyW']) moveVec.add(forward);
+        if (Input.keys['KeyS']) moveVec.sub(forward);
+        if (Input.keys['KeyA']) moveVec.sub(right);
+        if (Input.keys['KeyD']) moveVec.add(right);
+
+        if (moveVec.lengthSq() > 0) {
+          moveVec.normalize();
+          MatchState.pos.addScaledVector(moveVec, speed * dt);
+
+          // Leg Run Cycle Animation
+          const swing = Math.sin(performance.now() * 0.014) * 0.65;
+          playerMesh.userData.leftLeg.rotation.x = swing;
+          playerMesh.userData.rightLeg.rotation.x = -swing;
+        } else {
+          playerMesh.userData.leftLeg.rotation.x = 0;
+          playerMesh.userData.rightLeg.rotation.x = 0;
+        }
+
+        // Jump & Gravity
+        if (Input.keys['Space'] && MatchState.onGround) {
+          MatchState.vel.y = 11.5;
+          MatchState.onGround = false;
+        }
+
+        MatchState.vel.y -= 28 * dt;
+        MatchState.pos.y += MatchState.vel.y * dt;
+
+        // Ramp / Floor Walkable Elevation Check
+        let groundY = 0.7;
+        builtStructures.forEach(b => {
+          if ((b.type === 'ramp' || b.type === 'floor') &&
+              Math.abs(MatchState.pos.x - b.x) < 2.2 &&
+              Math.abs(MatchState.pos.z - b.z) < 2.2) {
+            groundY = Math.max(groundY, b.type === 'ramp' ? 3.2 : b.mesh.position.y + 0.3);
+          }
+        });
+
+        if (MatchState.pos.y <= groundY) {
+          MatchState.pos.y = groundY;
+          MatchState.vel.y = 0;
+          MatchState.onGround = true;
+        }
+
+        // Keep player within island coast
+        const distFromCenter = Math.hypot(MatchState.pos.x, MatchState.pos.z);
+        if (distFromCenter > ISLAND_RADIUS + 6) {
+          const clampRatio = (ISLAND_RADIUS + 6) / distFromCenter;
+          MatchState.pos.x *= clampRatio;
+          MatchState.pos.z *= clampRatio;
+        }
+
+        playerMesh.position.copy(MatchState.pos);
+        playerMesh.rotation.y = MatchState.yaw + Math.PI;
+
+        // Open Nearby Golden Pirate Treasure Chests automatically
+        treasureChests.forEach(chest => {
+          if (!chest.opened) {
+            chest.mesh.children[0].rotation.y += dt * 1.6;
+            if (Math.hypot(MatchState.pos.x - chest.x, MatchState.pos.z - chest.z) < 3.4) {
+              chest.opened = true;
+              worldGroup.remove(chest.mesh);
+              SoundFX.chestOpen();
+              MatchState.tokensEarned += 35;
+              MatchState.wood += 40;
+              MatchState.stone += 25;
+              MatchState.metal += 15;
+              MatchState.potions += 1;
+              document.getElementById('potionCountLabel').textContent = `CHUG x${MatchState.potions}`;
+              showToast('🧰', 'PIRATE CHEST! +35 Tokens, +80 Mats & +1 Chug Splash!');
+              updateMatchHUD();
+            }
+          }
+        });
+      }
+
+      // 4. Third-Person Over-The-Shoulder Camera Positioning
+      const camDist = MatchState.phase === 'bus' ? 28 : 7.2;
+      const camHeight = MatchState.phase === 'bus' ? 12 : 3.4 + Math.sin(MatchState.pitch) * 3.5;
+      const shoulderOffset = MatchState.phase === 'ground' ? 1.15 : 0;
+
+      const rightVec = new THREE.Vector3(Math.cos(MatchState.yaw), 0, -Math.sin(MatchState.yaw));
+      const desiredCamPos = MatchState.pos.clone()
+        .add(new THREE.Vector3(Math.sin(MatchState.yaw) * camDist, camHeight, Math.cos(MatchState.yaw) * camDist))
+        .addScaledVector(rightVec, shoulderOffset);
+
+      camera.position.lerp(desiredCamPos, 0.25);
+      const lookTarget = MatchState.pos.clone()
+        .add(new THREE.Vector3(-Math.sin(MatchState.yaw) * 14, 2.2 - Math.sin(MatchState.pitch) * 7, -Math.cos(MatchState.yaw) * 14))
+        .addScaledVector(rightVec, shoulderOffset * 0.6);
+      camera.lookAt(lookTarget);
+
+      // 5. Projectiles Update
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.dir, p.speed * dt);
+
+        let hit = false;
+        if (p.owner === 'player') {
+          for (const bot of aiBots) {
+            if (bot.alive && p.mesh.position.distanceTo(bot.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0))) < 1.55) {
+              damageBot(bot, p.damage, p.weaponName);
+              hit = true;
+              break;
+            }
+          }
+        } else if (p.owner === 'bot') {
+          if (MatchState.phase === 'ground' && p.mesh.position.distanceTo(MatchState.pos.clone().add(new THREE.Vector3(0, 1.7, 0))) < 1.35) {
+            damagePlayer(p.damage, p.weaponName);
+            hit = true;
+          }
+        }
+
+        // Check collision with player/bot built structures
+        if (!hit) {
+          for (let bIdx = builtStructures.length - 1; bIdx >= 0; bIdx--) {
+            const b = builtStructures[bIdx];
+            if (p.mesh.position.distanceTo(b.mesh.position) < 2.2) {
+              b.hp -= p.damage;
+              if (b.hp <= 0) {
+                worldGroup.remove(b.mesh);
+                builtStructures.splice(bIdx, 1);
+              }
+              hit = true;
+              break;
+            }
+          }
+        }
+
+        if (hit || p.life <= 0) {
+          scene.remove(p.mesh);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // 6. Smart AI Bots Roaming, Storm Avoidance & Combat
+      aiBots.forEach(bot => {
+        if (!bot.alive) return;
+        bot.moveTimer -= dt;
+        bot.fireCooldown -= dt;
+
+        const distToPlayer = bot.mesh.position.distanceTo(MatchState.pos);
+        const distFromStormCenter = Math.hypot(bot.mesh.position.x, bot.mesh.position.z);
+
+        // Steer into safe zone if near storm edge
+        if (distFromStormCenter > MatchState.stormRadius - 12) {
+          bot.yaw = Math.atan2(-bot.mesh.position.x, -bot.mesh.position.z);
+        } else if (distToPlayer < 45 && MatchState.phase === 'ground') {
+          // Face player & engage!
+          bot.yaw = Math.atan2(MatchState.pos.x - bot.mesh.position.x, MatchState.pos.z - bot.mesh.position.z);
+
+          if (bot.fireCooldown <= 0) {
+            bot.fireCooldown = 1.15 + Math.random() * 1.1;
+            const aimErr = (1 - bot.aimAccuracy) * 0.22;
+            const dir = new THREE.Vector3(
+              Math.sin(bot.yaw + (Math.random() - 0.5) * aimErr),
+              0,
+              Math.cos(bot.yaw + (Math.random() - 0.5) * aimErr)
+            ).normalize();
+            spawnProjectile(
+              bot.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)).addScaledVector(dir, 1.3),
+              dir,
+              110,
+              11,
+              0xff4d6d,
+              'bot',
+              bot.name
+            );
+          }
+        } else if (bot.moveTimer <= 0) {
+          bot.moveTimer = 2 + Math.random() * 3;
+          bot.yaw = Math.random() * Math.PI * 2;
+        }
+
+        // Move bot forward
+        const botSpeed = distToPlayer < 22 ? 4.5 : 8.5;
+        bot.mesh.position.x += Math.sin(bot.yaw) * botSpeed * dt;
+        bot.mesh.position.z += Math.cos(bot.yaw) * botSpeed * dt;
+        bot.mesh.rotation.y = bot.yaw;
+
+        // Bot vs Bot occasional skirmish eliminations for authentic Battle Royale pacing
+        if (Math.random() < 0.0018) {
+          const other = aiBots.find(o => o !== bot && o.alive && o.mesh.position.distanceTo(bot.mesh.position) < 28);
+          if (other) {
+            other.alive = false;
+            scene.remove(other.mesh);
+            addKillFeed(`⚔️ ${bot.name} eliminated ${other.name}`);
+            updateMatchHUD();
+            checkVictoryCondition();
+          }
+        }
+      });
+
+      // 7. Shrinking Purple Storm Circle
+      MatchState.stormTimer -= dt;
+      if (MatchState.stormTimer <= 0) {
+        MatchState.stormTimer = 45;
+        MatchState.stormPhase++;
+      }
+      if (MatchState.stormRadius > 24) {
+        MatchState.stormRadius -= dt * 2.1;
+        const scale = MatchState.stormRadius / 240;
+        stormCylinder.scale.set(scale, 1, scale);
+      }
+
+      // Check if Player is in the Storm
+      const playerDistCenter = Math.hypot(MatchState.pos.x, MatchState.pos.z);
+      const inStorm = playerDistCenter > MatchState.stormRadius;
+      document.getElementById('stormVignette').classList.toggle('in-storm', inStorm);
+
+      if (inStorm && MatchState.phase === 'ground') {
+        MatchState.stormTickTimer += dt;
+        if (MatchState.stormTickTimer >= 1.0) {
+          MatchState.stormTickTimer = 0;
+          MatchState.hp = Math.max(0, MatchState.hp - 5);
+          updateMatchHUD();
+          if (MatchState.hp <= 0) finishMatch(false, 'The Storm');
+        }
+      }
+
+      updateMatchHUD();
+      renderMinimap();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (!MatchState.active) {
+        // Lobby 3D Stage Camera & Gentle Idle Float
+        lobbyCharacterMesh.rotation.y += dt * 0.35;
+        camera.position.set(0, 3.1, 6.4);
+        camera.lookAt(0, 2.35, 0);
+      } else {
+        updateMatchSimulation(dt);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // ==================== 11. INPUT LISTENERS & POINTER LOCK ====================
+    function requestGamePointerLock() {
+      if (canvas.requestPointerLock) {
+        canvas.requestPointerLock();
+      }
+    }
+
+    document.addEventListener('pointerlockchange', () => {
+      const locked = document.pointerLockElement === canvas;
+      const banner = document.getElementById('pointerLockBanner');
+      if (banner) banner.style.display = locked ? 'none' : 'block';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      Input.keys[e.code] = true;
+
+      if (!MatchState.active) return;
+
+      if (e.code === 'Space') {
+        if (MatchState.phase === 'bus') jumpFromBattleGalleon();
+        else if (MatchState.phase === 'skydive') toggleGlider();
+      }
+
+      // Hotbar Slots 1-5
+      if (e.code === 'Digit1') selectWeaponSlot(0);
+      if (e.code === 'Digit2') selectWeaponSlot(1);
+      if (e.code === 'Digit3') selectWeaponSlot(2);
+      if (e.code === 'Digit4') selectWeaponSlot(3);
+      if (e.code === 'Digit5') selectWeaponSlot(4);
+
+      // Fortnite Building Hotkeys
+      if (e.code === 'KeyQ') placeFortniteBuild('wall');
+      if (e.code === 'KeyE') placeFortniteBuild('ramp');
+      if (e.code === 'KeyF') placeFortniteBuild('floor');
+    });
+
+    window.addEventListener('keyup', (e) => {
+      Input.keys[e.code] = false;
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      if (!MatchState.active) {
+        Input.lobbyDrag = true;
+        Input.lastMouseX = e.clientX;
+        return;
+      }
+      if (document.pointerLockElement !== canvas) {
+        requestGamePointerLock();
+        return;
+      }
+      if (e.button === 0) {
+        Input.mouseDown = true;
+        useEquippedItem();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      Input.mouseDown = false;
+      Input.lobbyDrag = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!MatchState.active) {
+        if (Input.lobbyDrag) {
+          const dx = e.clientX - Input.lastMouseX;
+          lobbyCharacterMesh.rotation.y += dx * 0.015;
+          Input.lastMouseX = e.clientX;
+        }
+        return;
+      }
+
+      if (document.pointerLockElement === canvas) {
+        MatchState.yaw -= e.movementX * 0.0024;
+        MatchState.pitch = Math.max(-0.45, Math.min(0.75, MatchState.pitch + e.movementY * 0.0022));
+      }
+    });
+
+    window.addEventListener('wheel', (e) => {
+      if (!MatchState.active) return;
+      const next = (MatchState.activeSlot + (e.deltaY > 0 ? 1 : -1) + WEAPONS.length) % WEAPONS.length;
+      selectWeaponSlot(next);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize UI & Start Render Loop on Window Load
+    window.onload = function () {
+      updateTokenUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
